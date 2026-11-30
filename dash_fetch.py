@@ -5,6 +5,8 @@
 方針:
     * 1本落ちても全体を止めない（欠損として記録する）
     * 取得失敗時は前回キャッシュを使い、それも無ければ空系列
+    * GitHub Actions等の共有IP環境ではFREDがタイムアウトしやすいため、
+      タイムアウト・リトライ回数・待機間隔を拡大している
 """
 from __future__ import annotations
 
@@ -23,8 +25,10 @@ import dash_metrics as mx
 
 
 # ---------------------------------------------------------------- Yahoo
-def fetch_yf_series(label: str, ticker: str, retries: int = 3,
-                    wait: float = 5.0) -> pd.Series:
+# GitHub Actions等の共有IPではレート制限に当たりやすいため、
+# リトライ回数と待機間隔を拡大（デフォルト5回・8秒）。
+def fetch_yf_series(label: str, ticker: str, retries: int = 5,
+                    wait: float = 8.0) -> pd.Series:
     try:
         import yfinance as yf
     except ImportError:
@@ -67,6 +71,8 @@ def fetch_yf_series(label: str, ticker: str, retries: int = 3,
 
 
 # ---------------------------------------------------------------- FRED
+# FREDはGitHub Actionsの共有IPからアクセスすると、
+# ReadTimeoutが頻発するため、タイムアウト・リトライ・待機を拡大している。
 def _parse_fred_csv(text: str) -> pd.Series:
     text = text.lstrip("\ufeff \r\n\t")
     first = text.splitlines()[0] if text else ""
@@ -144,7 +150,8 @@ def _save_cache(series_id: str, s: pd.Series) -> None:
 
 
 def fetch_fred(series_id: str, label: str | None = None,
-               attempts_csv: int = 3, attempts_txt: int = 2) -> pd.Series:
+               attempts_csv: int = 5, attempts_txt: int = 3,
+               timeout: int = 60) -> pd.Series:
     label = label or series_id
     last_error = "unknown"
 
@@ -159,7 +166,7 @@ def fetch_fred(series_id: str, label: str | None = None,
             try:
                 response = requests.get(
                     url_template.format(series_id=series_id),
-                    headers=headers, timeout=30,
+                    headers=headers, timeout=timeout,
                 )
                 response.raise_for_status()
 
@@ -184,7 +191,8 @@ def fetch_fred(series_id: str, label: str | None = None,
                       f"({attempt}/{attempts})")
 
                 if attempt < attempts:
-                    time.sleep(4.0 * attempt)
+                    # 待機間隔を拡大（6秒 × attempt番号）
+                    time.sleep(6.0 * attempt)
 
     cached = _read_cache_all(series_id)
 
@@ -204,8 +212,9 @@ def fetch_fred(series_id: str, label: str | None = None,
 def fetch_stablecoin_mcap() -> pd.Series:
     """USD換算時価総額を十億ドル単位で取得する。"""
     try:
+        # タイムアウトを60秒に拡大
         response = requests.get(cfg.DEFILLAMA_STABLECOIN_URL,
-                                headers=cfg.HTTP_HEADERS, timeout=30)
+                                headers=cfg.HTTP_HEADERS, timeout=60)
         response.raise_for_status()
 
         rows = response.json()
