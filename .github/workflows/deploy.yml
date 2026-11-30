@@ -1,21 +1,19 @@
-name: Build and Deploy Dashboard
+name: Build and Deploy Global Money Flow
 
 on:
-  push:
-    branches: ["main"]
   schedule:
     # 毎日 UTC 23:00（日本時間 08:00）に自動実行
     - cron: "0 23 * * *"
   workflow_dispatch:
 
 permissions:
-  contents: read
+  contents: write
   pages: write
   id-token: write
 
 concurrency:
   group: "pages"
-  cancel-in-progress: true
+  cancel-in-progress: false
 
 jobs:
   build:
@@ -33,13 +31,21 @@ jobs:
       - name: 依存関係をインストール
         run: python -m pip install -r requirements.txt
 
-      - name: HTMLダッシュボードを生成
-        run: python generate_dashboard.py
+      - name: データを生成
+        run: python generate.py
+
+      - name: データをコミット
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git add docs/data
+          git diff --quiet --cached || git commit -m "chore: update data $(date -u +%Y-%m-%d)"
+          git push
 
       - name: Pagesアーティファクトをアップロード
         uses: actions/upload-pages-artifact@v3
         with:
-          path: public
+          path: docs
 
   deploy:
     needs: build
