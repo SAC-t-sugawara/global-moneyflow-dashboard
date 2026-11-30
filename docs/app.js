@@ -228,11 +228,11 @@ function showTab(index) {
   el("periodWrap").style.visibility = group.is_flowworld ? "hidden" : "visible";
 
   if (group.is_flowworld) {
-    drawFlow();
+    // hidden解除後、レイアウト確定を待ってから描画
+    requestAnimationFrame(() => requestAnimationFrame(drawFlow));
   } else {
     drawChart();
   }
-}
 
 /* ---------------------------------------------------------------- 折れ線 */
 function alignSeries(traces) {
