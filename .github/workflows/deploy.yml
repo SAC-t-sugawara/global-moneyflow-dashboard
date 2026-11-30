@@ -21,6 +21,9 @@ jobs:
     steps:
       - name: リポジトリをチェックアウト
         uses: actions/checkout@v4
+        with:
+          # push前にrebaseするため、コミット履歴を取得
+          fetch-depth: 0
 
       - name: Pythonをセットアップ
         uses: actions/setup-python@v5
@@ -40,6 +43,8 @@ jobs:
           git config user.email "github-actions[bot]@users.noreply.github.com"
           git add docs/data
           git diff --quiet --cached || git commit -m "chore: update data $(date -u +%Y-%m-%d)"
+          # リモートの変更を取り込んでからpush（競合対策）
+          git pull --rebase origin main || git rebase --abort
           git push
 
       - name: Pagesアーティファクトをアップロード
