@@ -1,0 +1,166 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="dark">
+<title>Global Money Flow — 資金フロー定点観測</title>
+<link rel="stylesheet" href="style.css">
+<script src="https://cdn.plot.ly/plotly-2.27.0.min.js" charset="utf-8"></script>
+</head>
+<body>
+<div class="app">
+  <header>
+    <div class="brand">
+      <div class="logo">◎</div>
+      <div>
+        <h1><span id="title">Global Money Flow</span><span id="demoBadge"></span>
+          <small>世界の資金フロー定点観測 ／ リスク・ストレス・流動性</small>
+        </h1>
+      </div>
+    </div>
+    <div class="topright">
+      <div class="stamp">
+        <b id="updatedAt">読み込み中…</b>
+        <small id="periodText"></small>
+      </div>
+      <button class="ghost" id="fsBtn" type="button"
+        title="全画面表示（F）" aria-label="全画面表示">⛶</button>
+    </div>
+  </header>
+
+  <div class="ticker"><div class="tape" id="tape"></div></div>
+
+  <main class="grid">
+    <section class="col left">
+      <div class="panel">
+        <div class="panel-h">
+          地合い判定
+          <span class="r" id="regimeNote"></span>
+        </div>
+        <div class="gaugeBox">
+          <svg viewBox="0 0 240 132" aria-hidden="true">
+            <defs>
+              <linearGradient id="gg" x1="0" y1="1" x2="1" y2="0">
+                <stop offset="0%" stop-color="#fb7185"/>
+                <stop offset="52%" stop-color="#fbbf24"/>
+                <stop offset="100%" stop-color="#34d399"/>
+              </linearGradient>
+            </defs>
+            <path d="M22,118 A98,98 0 0,1 218,118"
+              fill="none" stroke="rgba(148,163,184,.16)"
+              stroke-width="13" stroke-linecap="round"/>
+            <path id="gaugeArc" d="M22,118 A98,98 0 0,1 218,118"
+              fill="none" stroke="url(#gg)" stroke-width="13"
+              stroke-linecap="round" stroke-dasharray="308"
+              stroke-dashoffset="308" data-ratio="0"
+              style="transition:stroke-dashoffset 1s ease"/>
+          </svg>
+          <div class="gaugeCenter">
+            <div class="n" id="gaugeNum" data-num="0">0</div>
+            <div class="d">RISK-ON SCORE / 100</div>
+          </div>
+        </div>
+        <div class="regimeName" id="regimeName">—</div>
+        <div class="regimeNote">比較可能な項目だけを集計した参考判定</div>
+        <ul class="reasons" id="reasons"></ul>
+      </div>
+
+      <div class="panel stressPanel">
+        <div class="panel-h">ストレス要約</div>
+        <p class="stressText" id="stressText">ストレス指標のデータが不足しています。</p>
+        <div class="panel-h">リスク指標</div>
+        <div id="riskMetrics"></div>
+        <p class="note">
+          債券ボラは米10年債利回りの日次変化の20観測標準偏差です。
+          MOVE指数ではありません。
+        </p>
+      </div>
+    </section>
+
+    <section class="col center">
+      <div class="panel chartPanel">
+        <div class="tabsRow">
+          <div class="tabs" id="tabs" role="tablist" aria-label="チャート種別"></div>
+          <div class="tools">
+            <div class="periods" id="periods" aria-label="チャト表示期間">
+              <button class="pbtn" data-p="1M" type="button">1M</button>
+              <button class="pbtn" data-p="3M" type="button">3M</button>
+              <button class="pbtn" data-p="6M" type="button">6M</button>
+              <button class="pbtn active" data-p="1Y" type="button">1Y</button>
+              <button class="pbtn" data-p="ALL" type="button">全</button>
+            </div>
+            <button class="autobtn on" id="autoBtn" type="button"
+              title="9秒ごとにタブを切り替えます" aria-pressed="true">
+              AUTO
+            </button>
+          </div>
+        </div>
+        <div class="chartCaption" id="chartCaption"></div>
+        <div class="chartShell" id="chartShell">
+          <div id="chart0" class="plot" role="tabpanel" hidden></div>
+          <div id="chart1" class="plot" role="tabpanel" hidden></div>
+          <div id="chart2" class="plot" role="tabpanel" hidden></div>
+          <div id="chart3" class="plot" role="tabpanel" hidden></div>
+          <div id="chart4" class="plot flowWorldPlot" role="tabpanel" hidden>
+            <div class="fwMap" id="fwMap4"></div>
+            <div class="fwBottom">
+              <div class="fwTime" id="fwTime4"></div>
+              <div class="fwWheel" id="fwWheel4"></div>
+            </div>
+          </div>
+          <div class="chartError" id="chartError" role="alert" hidden></div>
+        </div>
+        <p class="note">
+          ← →：タブ切り替え ／ F：全画面 ／
+          マネーフローは1ヶ月固定。
+          リンク幅は対象系のモメンタム強度合計で、
+          実際の資金移動額ではありません。
+          その他の期間ボタンは表示範囲のみ変更します。
+        </p>
+      </div>
+
+      <div class="panel heatPanel">
+        <div class="panel-h">
+          期間別パフォーマンス
+          <span class="r">単位 %／各系列の直近観測日を基準</span>
+        </div>
+        <div id="heat"></div>
+        <p class="note">
+          M2・MMF・ステーブルコインは残高・時価総額の増減率です。
+          金額の増減と実際の投資資金移動は同義ではありません。
+        </p>
+      </div>
+    </section>
+
+    <section class="col right">
+      <div class="panel metrics">
+        <div class="panel-h">
+          指標スナップショット
+          <span class="r">1ヶ月比／日付は最終観測日</span>
+        </div>
+        <div class="mlist" id="snapshot"></div>
+      </div>
+
+      <div class="panel">
+        <div class="panel-h">
+          データ取得状況
+          <span class="r" id="statusSummary"></span>
+        </div>
+        <div class="sgrid" id="status"></div>
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    <div id="footSource"></div>
+    <div>
+      <b>フロー図は概念モデル・ドーナツは正のモメンタム強度比。</b>
+      実測資金フロー・実際の資産配分・投資助言ではありません。
+    </div>
+  </footer>
+</div>
+
+<script src="app.js"></script>
+</body>
+</html>

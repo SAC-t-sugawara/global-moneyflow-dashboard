@@ -78,6 +78,92 @@ def flow_score(s, days: int = 30):
     return math.tanh(change / 15.0)
 
 
+def build_sankey_flow(data: dict) -> dict:
+    """上昇・下落モメンタム → 資産クラス → 地域 のサンキー用データ"""
+    source_nodes = ["上昇モメンタム", "下落モメンタム"]
+
+    class_nodes = [
+        f"{direction}：{asset_class}"
+        for direction in ("上昇", "下落")
+        for asset_class in FLOW_CLASSES
+    ]
+
+    nodes = source_nodes + class_nodes + FLOW_REGIONS
+    node_index = {name: i for i, name in enumerate(nodes)}
+
+    node_colors = (
+        ["#34d399", "#fb7185"]
+        + FLOW_CLASS_COLORS
+        + FLOW_CLASS_COLORS
+        + ["#64748b"] * len(FLOW_REGIONS)
+    )
+
+    asset_scores = {}
+    buckets = defaultdict(float)
+
+    for label, asset_class in ASSET_CLASS_MAP.items():
+        score = flow_score(data.get(label), 30)
+
+        if score is None:
+            continue
+
+        region = ASSET_REGION_MAP[label]
+        asset_scores[label] = score
+
+        if abs(score) <= 1e-12:
+            continue
+
+        direction = "上昇" if score > 0 else "下落"
+        buckets[(direction, asset_class, region)] += abs(score)
+
+    links = []
+
+    for direction in ("上昇", "下落"):
+        source_name = f"{direction}モメンタム"
+        link_color = (
+            "rgba(52,211,153,0.35)" if direction == "上昇"
+            else "rgba(251,113,133,0.35)"
+        )
+
+        for asset_class in FLOW_CLASSES:
+            class_node = f"{direction}：{asset_class}"
+
+            region_strengths = {
+                region: buckets[(direction, asset_class, region)]
+                for region in FLOW_REGIONS
+            }
+
+            total = sum(region_strengths.values())
+
+            if total <= 0:
+                continue
+
+            links.append({
+                "source": node_index[source_name],
+                "target": node_index[class_node],
+                "value": total,
+                "color": link_color,
+            })
+
+            for region, strength in region_strengths.items():
+                if strength <= 0:
+                    continue
+
+                links.append({
+                    "source": node_index[class_node],
+                    "target": node_index[region],
+                    "value": strength,
+                    "color": link_color,
+                })
+
+    return {
+        "nodes": nodes,
+        "node_colors": node_colors,
+        "links": links,
+        "asset_scores": asset_scores,
+    }
+
+
 def build_flow(data: dict) -> dict:
     """上昇・下落モメンタム → 資産クラス → 地域の概念モデル。"""
     asset_scores: dict[str, float] = {}
@@ -100,7 +186,8 @@ def build_flow(data: dict) -> dict:
         if abs(score) <= 1e-12:
             continue
 
-        buckets[("上昇" if score > 0 else "下落", asset_class, region)] += abs(score)
+        direction = "上昇" if score > 0 else "下落"
+        buckets[(direction, asset_class, region)] += abs(score)
 
     class_scores = {
         name: (sum(values) / len(values) if values else None)
@@ -140,6 +227,8 @@ def build_flow(data: dict) -> dict:
 
     positive = [max(0.0, class_scores.get(name) or 0.0) for name in FLOW_CLASSES]
 
+    sankey = build_sankey_flow(data)
+
     return {
         "classes": FLOW_CLASSES,
         "regions": FLOW_REGIONS,
@@ -157,4 +246,5 @@ def build_flow(data: dict) -> dict:
             "up": sum(v for v in asset_scores.values() if v > 0),
             "down": sum(-v for v in asset_scores.values() if v < 0),
         },
+        "sankey": sankey,
     }

@@ -1,10 +1,6 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
-"""画面に渡すJSONペイロードを組み立てる。
-
-旧版は HTML を Python 文字列で組み立てていたが、ここでは「数値とラベル」だけを
-返し、描画は docs/app.js が担当する。これで Python 側から HTML/CSS/JS が消える。
-"""
+"""画面に渡すJSONペイロードを組み立てる。"""
 from __future__ import annotations
 
 import math
@@ -15,9 +11,7 @@ import dash_config as cfg
 import dash_metrics as mx
 
 
-# ---------------------------------------------------------------- 小物
 def _spark(s: pd.Series, points: int = 40) -> list:
-    """0〜1に正規化したミニチャート用の数列（描画はJS側）。"""
     if s is None or len(s) < 2:
         return []
 
@@ -33,7 +27,6 @@ def _spark(s: pd.Series, points: int = 40) -> list:
 def _trend(value) -> str:
     if value is None:
         return "flat"
-
     return "up" if value > 1e-4 else "down" if value < -1e-4 else "flat"
 
 
@@ -162,7 +155,6 @@ _UNITS = {
 
 
 def _points(s: pd.Series, limit: int = 600) -> tuple[list, list]:
-    """最終点を必ず含め、最大 limit 点程度に間引く。"""
     if s is None or s.empty:
         return [], []
 
@@ -180,7 +172,6 @@ def _points(s: pd.Series, limit: int = 600) -> tuple[list, list]:
 
 
 def chart_groups(data: dict) -> list:
-    """cfg.CHART_GROUPS の定義を、そのまま描画用トレースへ変換する。"""
     groups = []
 
     for spec in cfg.CHART_GROUPS:
@@ -189,9 +180,9 @@ def chart_groups(data: dict) -> list:
         for item in spec["series"]:
             if len(item) == 2:
                 label, color = item
-                axis, width, dash = "y", 1.6, "solid"
+                axis, width, dash, fill = "y", 1.6, "solid", False
             else:
-                label, color, axis, width, dash = item[:5]
+                label, color, axis, width, dash, fill = item[:6]
 
             s = data.get(label)
 
@@ -213,6 +204,7 @@ def chart_groups(data: dict) -> list:
                 "axis": axis,
                 "width": width,
                 "dash": dash,
+                "fill": fill,
                 "unit": "" if spec["normalize"] else _UNITS.get(label, ""),
             })
 
@@ -234,7 +226,9 @@ def chart_groups(data: dict) -> list:
 # ---------------------------------------------------------------- 全体
 def build(data: dict, analysis: dict, updated_at: str, period: str,
           demo: bool = False) -> dict:
-    flow = dash_flow_view(data)
+    import dash_flow
+
+    flow = dash_flow.build_flow(data)
     total = analysis["total"]
     score = analysis["score"]
 
@@ -266,17 +260,12 @@ def build(data: dict, analysis: dict, updated_at: str, period: str,
         ],
         "heat": heat_table(analysis["table"]),
         "groups": chart_groups(data),
-        "flow": flow,
+        "flow": dash_flow_view(flow),
         "status": status_block(),
     }
 
 
-def dash_flow_view(data: dict) -> dict:
-    """dash_flow の解析結果を、JavaScript が扱いやすい形へ詰め替える。"""
-    import dash_flow
-
-    flow = dash_flow.build_flow(data)
-
+def dash_flow_view(flow: dict) -> dict:
     return {
         "classes": flow["classes"],
         "regions": flow["regions"],
@@ -305,4 +294,5 @@ def dash_flow_view(data: dict) -> dict:
             "values": [round(v, 4) for v in flow["rotation"]["values"]],
         },
         "upDown": flow["up_down"],
+        "sankey": flow["sankey"],
     }
