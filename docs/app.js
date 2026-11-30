@@ -233,6 +233,7 @@ function showTab(index) {
   } else {
     drawChart();
   }
+}
 
 /* ---------------------------------------------------------------- 折れ線 */
 function alignSeries(traces) {
@@ -361,6 +362,13 @@ function drawChart() {
 /* ---------------------------------------------------------------- フロー */
 function drawFlow() {
   const flow = state.data.flow;
+
+  /* canvasサイズチェック：親の高さが0なら少し後で再試行 */
+  const wheelBox = el("flowWheel").parentElement;
+  if (wheelBox.clientHeight === 0) {
+    setTimeout(drawFlow, 60);
+    return;
+  }
 
   /* 資産クラスの平均スコア（横棒） */
   const bars = flow.classes.map((name, i) => {
