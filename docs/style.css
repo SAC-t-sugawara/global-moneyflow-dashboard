@@ -1,0 +1,148 @@
+/* Global Money Flow ── 共通スタイル（crypto-monitor と同系統） */
+:root{
+  --ink:#e9e9f0; --ink2:#a8b7cd; --muted:#6f819a;
+  --line:rgba(148,163,184,.16); --line2:rgba(148,163,184,.08);
+  --up:#00e6a8; --down:#ff5470; --accent:#00f0ff; --btc:#F7931A;
+  --panel:rgba(16,20,32,.86);
+}
+*{box-sizing:border-box}
+body{
+  margin:0;color:var(--ink);font-size:13px;line-height:1.55;
+  font-family:'Hiragino Kaku Gothic ProN','Yu Gothic UI','Meiryo',
+    'Noto Sans JP','Segoe UI',sans-serif;
+  background:
+    radial-gradient(1100px 560px at 8% -12%,rgba(0,240,255,.12),transparent 62%),
+    radial-gradient(900px 520px at 96% -6%,rgba(247,147,26,.09),transparent 58%),
+    #08080f;
+  -webkit-font-smoothing:antialiased;
+}
+.wrap{display:flex;flex-direction:column;min-height:100vh}
+
+/* ---- ヘッダー ---- */
+header{display:flex;justify-content:space-between;align-items:center;gap:16px;padding:12px 16px}
+.brand{display:flex;align-items:center;gap:11px}
+.logo{
+  width:34px;height:34px;border-radius:10px;display:grid;place-items:center;
+  background:conic-gradient(from 210deg,#00f0ff,#00e6a8,#F7931A,#00f0ff);
+  color:#04121a;font-weight:800;
+}
+h1{margin:0;font-size:17px}
+h1 small{display:block;font-size:10px;font-weight:500;color:var(--muted);margin-top:3px}
+.stamp{font-size:11px;color:var(--ink2);text-align:right}
+.stamp small{display:block;color:var(--muted)}
+.badge{display:inline-block;margin-left:6px;padding:1px 6px;border-radius:5px;
+  font-size:10px;background:#7c2d12;color:#fed7aa}
+
+/* ---- ティッカー ---- */
+.ticker{overflow:hidden;height:31px;display:flex;align-items:center;
+  border-top:1px solid var(--line2);border-bottom:1px solid var(--line2);
+  background:rgba(8,10,18,.6)}
+.tape{display:flex;gap:24px;white-space:nowrap;width:max-content;padding-left:12px;
+  animation:slide 80s linear infinite}
+.ticker:hover .tape{animation-play-state:paused}
+@keyframes slide{from{transform:translateX(0)}to{transform:translateX(-50%)}}
+.tape span{display:inline-flex;align-items:center;gap:7px;font-size:11px;color:var(--ink2)}
+.tape b{color:var(--ink);font-variant-numeric:tabular-nums}
+.tape em{font-style:normal;font-size:10px;font-weight:700}
+.up{color:var(--up)} .down{color:var(--down)} .flat{color:#94a3b8}
+
+/* ---- グリッド ---- */
+.grid{display:grid;grid-template-columns:270px minmax(0,1fr) 300px;
+  gap:12px;padding:12px 14px;flex:1}
+.col{display:flex;flex-direction:column;gap:12px;min-width:0}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:14px;
+  padding:12px;display:flex;flex-direction:column;min-width:0;
+  box-shadow:0 14px 34px -24px #000}
+.ph{display:flex;justify-content:space-between;align-items:center;gap:8px;
+  margin:0 0 9px;font-size:10px;font-weight:800;letter-spacing:.07em;color:var(--muted)}
+.ph .r{font-size:9px;font-weight:500;letter-spacing:0}
+.empty{color:var(--muted);font-size:11px;margin:6px 0}
+
+/* ---- ゲージ ---- */
+.gauge{position:relative}
+.gauge svg{display:block;width:100%;max-width:250px;margin:auto}
+.gc{position:absolute;left:0;right:0;top:42%;text-align:center}
+.gc .n{font-size:34px;font-weight:800;color:#7dd3fc;line-height:1;font-variant-numeric:tabular-nums}
+.gc .d{font-size:9px;color:var(--muted);margin-top:4px}
+.regime{text-align:center;font-size:16px;font-weight:800;margin:8px 0 4px}
+.reasons{list-style:none;margin:10px 0 0;padding:0;display:flex;flex-direction:column;gap:7px}
+.reasons li{position:relative;padding-left:14px;font-size:10.5px;color:var(--ink2)}
+.reasons li::before{content:"";position:absolute;left:2px;top:.6em;width:5px;height:5px;border-radius:50%}
+.reasons li.on::before{background:var(--up)}
+.reasons li.off::before{background:var(--down)}
+
+/* ---- KPIタイル ---- */
+.kpis{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.kpi{border:1px solid var(--line2);border-radius:10px;padding:8px;background:rgba(8,12,22,.5)}
+.kpi-h{font-size:9.5px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.kpi-v{font-size:15px;font-weight:800;font-variant-numeric:tabular-nums;margin:2px 0 4px}
+.kpi-f{display:flex;align-items:center;gap:6px;font-size:10px}
+.kpi-f svg{flex:1;height:16px}
+
+/* ---- スナップショット ---- */
+.mlist{overflow:auto;max-height:620px;scrollbar-width:thin}
+.mrow{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:3px 8px;
+  padding:7px 0;border-bottom:1px solid var(--line2)}
+.mrow .nm{font-size:10.5px;color:var(--ink2);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.mrow .vl{font-size:12px;font-weight:800;text-align:right;font-variant-numeric:tabular-nums}
+.mrow .rt{grid-column:1/-1;display:flex;align-items:center;gap:7px}
+.spark{width:66px;height:16px;flex:0 0 auto}
+.chip{font-size:9px;font-weight:800;padding:1px 5px;border-radius:4px}
+.chip.up{color:#062e22;background:rgba(0,230,168,.85)}
+.chip.down{color:#3d0713;background:rgba(255,84,112,.85)}
+.chip.flat{color:#0b1220;background:rgba(148,163,184,.6)}
+.mdate{margin-left:auto;font-size:9px;color:#536780}
+
+/* ---- チャート ---- */
+.chartPanel{flex:1}
+.tabsRow{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:6px}
+.tabs{display:flex;gap:3px;background:rgba(148,163,184,.07);padding:3px;border-radius:10px;overflow-x:auto}
+.tab{border:0;background:transparent;color:var(--ink2);font-size:11px;font-weight:700;
+  padding:6px 9px;border-radius:7px;cursor:pointer;white-space:nowrap}
+.tab.active{background:rgba(0,240,255,.18);color:#d7fbff;box-shadow:inset 0 0 0 1px rgba(0,240,255,.4)}
+.chartCaption{font-size:10px;color:var(--muted);min-height:18px;margin:0 2px 7px}
+.chartBox{position:relative;height:clamp(360px,calc(100vh - 470px),760px)}
+.chartBox canvas{width:100%!important;height:100%!important}
+.note{font-size:9.5px;color:var(--muted);margin:8px 0 0}
+
+/* ---- ヒート表 ---- */
+.tableScroll{overflow-x:auto}
+table.heat{width:100%;border-collapse:collapse;font-size:10px;font-variant-numeric:tabular-nums}
+table.heat th{padding:4px;text-align:right;color:var(--muted);border-bottom:1px solid var(--line);
+  font-size:9px;white-space:nowrap}
+table.heat td{padding:4px;text-align:right;white-space:nowrap;border-bottom:1px solid var(--line2)}
+table.heat th:first-child,table.heat td:first-child{text-align:left;font-weight:600}
+table.heat .na{color:#43536b}
+
+/* ---- フロー ---- */
+.flowWrap{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.2fr);gap:10px}
+.flowBars{display:flex;flex-direction:column;gap:7px}
+.fbar{display:grid;grid-template-columns:64px minmax(0,1fr) 46px;gap:8px;align-items:center;font-size:10.5px}
+.fbar .t{background:rgba(148,163,184,.12);border-radius:4px;height:10px;overflow:hidden}
+.fbar .t i{display:block;height:100%;border-radius:4px}
+.fbar .v{text-align:right;font-variant-numeric:tabular-nums;color:var(--ink2)}
+table.matrix{width:100%;border-collapse:collapse;font-size:10px;text-align:center}
+table.matrix th{font-size:9px;color:var(--muted);padding:3px;font-weight:600}
+table.matrix td{padding:5px 3px;border-radius:4px;font-variant-numeric:tabular-nums}
+
+/* ---- ステータス ---- */
+.sgrid{display:grid;grid-template-columns:1fr 1fr;gap:5px 8px;font-size:9.5px;
+  color:var(--muted);max-height:190px;overflow:auto}
+.sitem{display:flex;align-items:center;gap:5px;min-width:0}
+.sitem span:last-child{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.dot{width:6px;height:6px;border-radius:50%;flex:0 0 auto}
+.dot.ok{background:var(--up)} .dot.ng{background:var(--down)}
+
+footer{display:flex;justify-content:space-between;flex-wrap:wrap;gap:4px 18px;
+  padding:9px 16px;border-top:1px solid var(--line2);color:#61748e;font-size:9.5px}
+footer b{color:var(--ink2)}
+
+@media(max-width:1180px){
+  .grid{grid-template-columns:minmax(0,1fr)}
+  .flowWrap{grid-template-columns:minmax(0,1fr)}
+  .chartBox{height:420px}
+}
+@media(max-width:600px){
+  .grid{padding:8px;gap:8px}
+  .kpis{grid-template-columns:1fr 1fr}
+}
