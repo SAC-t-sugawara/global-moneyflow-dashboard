@@ -227,7 +227,48 @@ function renderStatus(status) {
 }
 
 /* ---------------------------------------------------------------- タブ */
+function renderPlotContainers(groups) {
+  const shell = el("chartShell");
+  const error = el("chartError");
+
+  shell.querySelectorAll(".plot").forEach((plot) => plot.remove());
+
+  groups.forEach((group, i) => {
+    const plot = document.createElement("div");
+    plot.id = "chart" + i;
+    plot.className = "plot";
+    plot.setAttribute("role", "tabpanel");
+    plot.hidden = true;
+
+    if (group.is_flowworld) {
+      plot.classList.add("flowWorldPlot");
+
+      const map = document.createElement("div");
+      map.id = "fwMap" + i;
+      map.className = "fwMap";
+
+      const bottom = document.createElement("div");
+      bottom.className = "fwBottom";
+
+      const time = document.createElement("div");
+      time.id = "fwTime" + i;
+      time.className = "fwTime";
+
+      const wheel = document.createElement("div");
+      wheel.id = "fwWheel" + i;
+      wheel.className = "fwWheel";
+
+      bottom.append(time, wheel);
+      plot.append(map, bottom);
+    }
+
+    shell.insertBefore(plot, error);
+  });
+}
+
 function renderTabs(groups) {
+  renderPlotContainers(groups);
+
   el("tabs").innerHTML = groups.map((g, i) =>
     '<button class="tab' + (i === 0 ? " active" : "") + '" data-i="' + i + '"'
     + ' type="button" role="tab" aria-selected="' + (i === 0 ? "true" : "false") + '"'
@@ -394,8 +435,12 @@ async function renderFlowWorld(i) {
   const timeEl = el("fwTime" + i);
   const wheelEl = el("fwWheel" + i);
 
+  if (!mapEl || !timeEl || !wheelEl) {
+    throw new Error("マネーフロー描画領域が見つかりません");
+  }
+
   // サンキー
-  if (mapEl) {
+  {
     const links = (flow.sankey?.links || []).filter((link) =>
       Number.isFinite(link.value) && link.value > 0
     );
@@ -441,7 +486,7 @@ async function renderFlowWorld(i) {
   }
 
   // ヒートマップ
-  if (timeEl) {
+  {
     const rows = flow.matrix || [];
     const regions = flow.regions || [];
     const classes = flow.classes || [];
@@ -520,7 +565,7 @@ async function renderFlowWorld(i) {
   }
 
   // ドーナツ
-  if (wheelEl) {
+  {
     const rotation = flow.rotation || {};
     const values = rotation.values || [];
     const total = values.reduce((a, b) => a + b, 0);
